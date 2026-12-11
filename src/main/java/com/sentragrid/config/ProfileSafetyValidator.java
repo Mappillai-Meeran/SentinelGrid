@@ -49,6 +49,18 @@ public class ProfileSafetyValidator {
             }
         }
 
+        boolean hasDockerProfile = Arrays.stream(activeProfiles)
+                .anyMatch(p -> p.trim().equalsIgnoreCase("docker"));
+
+        String dbUrl = environment.getProperty("spring.datasource.url");
+        if (!hasDockerProfile && dbUrl != null && dbUrl.contains("postgres:5432")) {
+            log.error("CRITICAL CONFIGURATION ERROR: SPRING_DATASOURCE_URL points to the internal Docker service 'postgres:5432' without 'docker' profile active.");
+            throw new IllegalStateException(
+                    "CRITICAL CONFIGURATION ERROR: SPRING_DATASOURCE_URL points to internal Docker service 'postgres:5432'. " +
+                    "For cloud deployment (e.g. Render + Neon), provide the authoritative Neon PostgreSQL JDBC URL with sslmode=require."
+            );
+        }
+
         log.info("SentinelGrid profile configuration validated successfully. Active profiles: {}",
                 Arrays.toString(activeProfiles));
     }
